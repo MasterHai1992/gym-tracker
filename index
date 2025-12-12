@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>训练执行器 · UI进化版（休息计时+折叠专注）</title>
+  <style>
+    :root{
+      --bg0:#f8fafc; --bg1:#ffffff;
+      --card:rgba(255,255,255,.82); --card2:rgba(255,255,255,.92);
+      --line:rgba(15,23,42,.10);
+      --text:#0f172a; --muted:#64748b; --muted2:#94a3b8;
+      --dark:#0b1220;
+      --shadow: 0 20px 60px rgba(2,6,23,.10);
+      --shadow2: 0 10px 30px rgba(2,6,23,.08);
+      --r2:24px; --r3:30px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(59,130,246,.15), transparent 55%),
+        radial-gradient(900px 500px at 85% 0%, rgba(236,72,153,.12), transparent 55%),
+        linear-gradient(var(--bg0), var(--bg1));
+      min-height:100vh;
+    }
+    .wrap{max-width:1240px; margin:0 auto; padding:18px;}
+    header{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:14px 14px 6px;}
+    .brand{display:flex; align-items:center; gap:10px;}
+    .logo{width:44px;height:44px;border-radius:16px;background:linear-gradient(145deg, rgba(15,23,42,.95), rgba(15,23,42,.75));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow2);font-weight:900;letter-spacing:.5px;user-select:none;}
+    h1{margin:0;font-size:18px;font-weight:900;}
+    .sub{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.4;}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+    .pill{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);backdrop-filter: blur(10px);box-shadow: var(--shadow2);}
+    .pill label{font-size:12px;color:var(--muted);user-select:none;}
+    input[type="number"]{width:82px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.9);outline:none;font-weight:700;color:var(--text);}
+    button{border:1px solid var(--line);background:var(--card);backdrop-filter: blur(10px);color:var(--text);padding:10px 12px;border-radius:16px;cursor:pointer;font-weight:800;box-shadow:var(--shadow2);transition: transform .08s ease, background .15s ease, opacity .15s ease;user-select:none;}
+    button:active{transform: translateY(1px) scale(.99);}
+    button.primary{background:linear-gradient(145deg, rgba(15,23,42,.98), rgba(15,23,42,.78));color:#fff;border-color: rgba(15,23,42,.30);}
+    button.ghost{background:rgba(255,255,255,.55);}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 12px;}
+    .tab{padding:10px 14px;border-radius:999px;font-size:13px;font-weight:900;opacity:.9;}
+    .tab.active{background:linear-gradient(145deg, rgba(15,23,42,.98), rgba(15,23,42,.78));color:#fff;border-color: rgba(15,23,42,.30);opacity:1;}
+
+    .grid{display:grid;grid-template-columns:1fr;gap:14px;padding:0 14px 14px;}
+    @media(min-width:1020px){.grid{grid-template-columns:7fr 5fr;}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r3);padding:14px;box-shadow:var(--shadow);backdrop-filter: blur(12px);}
+    .cardSolid{background:var(--card2);border:1px solid var(--line);border-radius:var(--r3);padding:14px;box-shadow:var(--shadow);}
+    .topRow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+    .title{font-size:15px;font-weight:950;}
+    .meta{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.72);font-size:12px;color:#334155;font-weight:800;}
+    .progress{margin-top:10px;height:10px;border-radius:999px;background:rgba(15,23,42,.08);overflow:hidden;}
+    .progress > div{height:100%;width:0%;background:linear-gradient(90deg, rgba(15,23,42,.95), rgba(15,23,42,.65));}
+
+    .exercise{margin-top:12px;border-radius:var(--r2);border:1px solid var(--line);background:rgba(248,250,252,.65);padding:12px;}
+    .exercise.collapsed{padding:10px 12px;}
+    .exTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+    .exLeft{display:flex;gap:10px;align-items:flex-start;}
+    .icon{width:52px;height:52px;border-radius:18px;background:rgba(255,255,255,.88);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:var(--shadow2);user-select:none;}
+    .exName{font-weight:950;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+    .chips{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;}
+    .chip{font-size:12px;font-weight:800;color:#475569;padding:4px 10px;background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:999px;user-select:none;}
+    .exBottom{margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;}
+    .group{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+    .count{padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.85);font-weight:900;color:#334155;box-shadow:var(--shadow2);}
+    .mini{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+    .mini .pill{box-shadow:none;background:rgba(255,255,255,.82);padding:8px 10px;}
+    .check{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.85);font-size:13px;color:#334155;font-weight:800;}
+    .split{display:grid;gap:14px;}
+    .statGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+    .stat{background:rgba(248,250,252,.70);border:1px solid var(--line);border-radius:22px;padding:12px;}
+    .k{font-size:12px;color:var(--muted);font-weight:800;}
+    .v{margin-top:6px;font-size:20px;font-weight:950;}
+    ul{margin:8px 0 0;padding-left:18px;}
+    li{margin:6px 0;color:#334155;font-weight:700;}
+    .note{margin-top:10px;background:rgba(248,250,252,.70);border:1px solid var(--line);border-radius:22px;padding:12px;color:#334155;font-size:13px;font-weight:750;line-height:1.45;}
+    .tiny{font-size:12px;color:var(--muted2);font-weight:800;}
+
+    /* Modal (动作动画) */
+    .mask{position:fixed; inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:18px;z-index:50;}
+    .modal{width:min(760px,100%);border-radius:28px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.92);box-shadow:0 30px 80px rgba(2,6,23,.35);padding:14px;backdrop-filter: blur(12px);}
+    .modalHead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+    .modalTitle{font-weight:950;}
+    .hint{font-size:12px;color:var(--muted);margin-top:4px;font-weight:750;}
+    .demoAnim{margin-top:12px;border-radius:24px;border:1px solid var(--line);background:rgba(248,250,252,.75);padding:14px;display:flex;gap:12px;align-items:center;}
+    .pulse{width:74px;height:74px;border-radius:22px;background:rgba(255,255,255,.9);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:var(--shadow2);animation:wobble 1.2s ease-in-out infinite;}
+    @keyframes wobble{0%{transform:rotate(0deg)}33%{transform:rotate(2deg)}66%{transform:rotate(-2deg)}100%{transform:rotate(0deg)}}
+
+    /* Rest Timer Sheet */
+    .sheetMask{position:fixed; inset:0; background:rgba(0,0,0,.40); display:none; align-items:flex-end; justify-content:center; padding:14px; z-index:60;}
+    .sheet{
+      width:min(720px,100%);
+      border-radius:28px;
+      background:rgba(255,255,255,.92);
+      border:1px solid rgba(255,255,255,.35);
+      box-shadow:0 30px 80px rgba(2,6,23,.35);
+      padding:14px;
+      backdrop-filter: blur(12px);
+      transform: translateY(0);
+    }
+    .sheetHead{display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+    .sheetTitle{font-weight:950;}
+    .sheetGrid{display:grid; grid-template-columns: 1fr; gap:12px; margin-top:12px;}
+    @media(min-width:640px){.sheetGrid{grid-template-columns: 1fr 1fr;}}
+    .timerBig{
+      font-weight:950;
+      font-size:42px;
+      letter-spacing:1px;
+    }
+    .seg{display:flex; gap:8px; flex-wrap:wrap;}
+    .seg button{box-shadow:none; background:rgba(248,250,252,.8);}
+    .seg button.active{background:linear-gradient(145deg, rgba(15,23,42,.98), rgba(15,23,42,.78)); color:#fff; border-color: rgba(15,23,42,.30);}
+    .sheetActions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+    footer{padding:0 14px 18px;font-size:12px;color:var(--muted);font-weight:750;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand">
+          <div class="logo">GT</div>
+          <div>
+            <h1>训练执行器 · UI进化版</h1>
+            <div class="sub">新增：完成一组自动弹出休息倒计时；动作卡折叠专注当前动作。</div>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="pill">
+          <label>体重(kg)</label>
+          <input id="weight" type="number" min="30" max="200" step="0.1"/>
+        </div>
+        <button id="reset" class="ghost" title="重置今天这个训练日">重置今日</button>
+      </div>
+    </header>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="topRow">
+          <div>
+            <div class="title" id="dayTitle">—</div>
+            <div class="meta" id="focus"></div>
+            <div class="meta">
+              <span class="badge">🎯 专注模式</span>
+              <span class="badge">当前动作：<span id="activeName">—</span></span>
+              <button id="toggleFocus" class="ghost" style="padding:6px 10px;border-radius:999px;box-shadow:none;">关闭专注</button>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div class="k">今日进度</div>
+            <div class="v" style="font-size:22px" id="pText">0%</div>
+          </div>
+        </div>
+        <div class="progress"><div id="pBar"></div></div>
+
+        <div id="list"></div>
+
+        <div class="exercise" style="background:rgba(255,255,255,.70)">
+          <div class="exTop">
+            <div>
+              <div class="exName">🏃 有氧</div>
+              <div class="chips"><span class="chip" id="cardioLabel">—</span></div>
+            </div>
+            <button id="cardioBtn" class="tab">标记完成</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="cardSolid">
+          <div class="topRow">
+            <div class="title">📊 今日统计</div>
+            <span class="badge">估算</span>
+          </div>
+
+          <div class="statGrid">
+            <div class="stat"><div class="k">已完成组数</div><div class="v" id="sets">0/0</div></div>
+            <div class="stat"><div class="k">热量消耗</div><div class="v" id="kcal">0 kcal</div></div>
+            <div class="stat"><div class="k">力量时长(估)</div><div class="v" id="mins">0 分</div></div>
+            <div class="stat"><div class="k">有氧</div><div class="v" id="cmins">0 分</div></div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; margin-top:10px;">
+            <div class="k">完成度</div><div class="k" id="doneText">进行中</div>
+          </div>
+          <div class="progress"><div id="doneBar"></div></div>
+        </div>
+
+        <div class="cardSolid">
+          <div class="topRow">
+            <div class="title">📈 加重量提示（阶段性）</div>
+          </div>
+          <div class="note">
+            规则：同一动作近 3 次训练都完成全部组数，且记录 RPE≤7 且“次数达标”，建议下次小幅加重。
+          </div>
+          <div id="overload" style="display:grid; gap:10px; margin-top:10px;"></div>
+        </div>
+
+        <div class="cardSolid">
+          <div class="topRow">
+            <div class="title">🥗 今日饮食建议</div>
+          </div>
+          <div class="note" id="dietNote"></div>
+          <ul id="diet"></ul>
+          <div class="k" style="margin-top:10px; font-weight:950;">快速餐例（选一个就行）</div>
+          <ul id="meal"></ul>
+        </div>
+
+        <div class="cardSolid">
+          <div class="topRow">
+            <div class="title">🧘 训练后拉伸（自动匹配）</div>
+          </div>
+          <div class="note">原则：轻微牵拉感即可，不追求痛感；35–45 秒/动作，配合呼气。</div>
+          <div id="stretch" style="display:grid; gap:10px; margin-top:10px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>想要一个永久 https URL：把本文件当 index.html 上传到 Cloudflare Pages / GitHub Pages 即可。</footer>
+  </div>
+
+  <!-- 动作动画 Modal -->
+  <div class="mask" id="mask">
+    <div class="modal">
+      <div class="modalHead">
+        <div>
+          <div class="modalTitle" id="mTitle">动作</div>
+          <div class="hint">动画占位：后续替换为 GIF / Lottie / 视频链接。</div>
+        </div>
+        <button id="close" class="ghost">关闭</button>
+      </div>
+      <div class="demoAnim">
+        <div class="pulse">🏃</div>
+        <div>
+          <div style="font-weight:950">示意：动作节奏提示</div>
+          <div class="hint">例：下放 2 秒 → 停 0.5 秒 → 推起 1 秒（保持控制）</div>
+        </div>
+      </div>
+      <div class="note" id="mBody"></div>
+    </div>
+  </div>
+
+  <!-- Rest Timer Sheet -->
+  <div class="sheetMask" id="sheetMask">
+    <div class="sheet">
+      <div class="sheetHead">
+        <div>
+          <div class="sheetTitle">⏱️ 休息计时</div>
+          <div class="hint" id="restHint">—</div>
+        </div>
+        <button id="sheetClose" class="ghost">关闭</button>
+      </div>
+
+      <div class="sheetGrid">
+        <div class="note" style="margin:0;">
+          <div class="tiny">剩余</div>
+          <div class="timerBig" id="restTime">01:15</div>
+          <div class="progress" style="margin-top:12px;"><div id="restBar" style="width:0%"></div></div>
+          <div class="sheetActions">
+            <button id="restToggle" class="primary">暂停</button>
+            <button id="restPlus15" class="ghost">+15s</button>
+            <button id="restMinus15" class="ghost">-15s</button>
+            <button id="restSkip" class="ghost">跳过</button>
+          </div>
+        </div>
+
+        <div class="note" style="margin:0;">
+          <div class="tiny">默认休息时长</div>
+          <div class="seg" id="restPresets"></div>
+          <div class="tiny" style="margin-top:10px;">提示：力量动作通常 60–120s；大重量/复合动作可更长。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- Data ----------
+  const PLAN = {
+    mon: { label:"周一 · 推（胸、肩、三头）", focus:["胸","肩","三头"],
+      cardio:{ label:"跑步机 快走/慢跑", minutes:10, met:6.0 },
+      exercises:[
+        { id:"bb_bench", name:"杠铃卧推", icon:"🏋️", sets:4, reps:12, cues:["控制下放","肘不锁死","背部贴凳"], kcalPerSet:10 },
+        { id:"db_incline", name:"哑铃上斜卧推", icon:"💪", sets:4, reps:12, cues:["上胸为主","角度约30°","肩胛稳定"], kcalPerSet:9 },
+        { id:"db_ohp", name:"哑铃肩上推举", icon:"🧱", sets:4, reps:12, cues:["腰背直","不要后仰","动作稳定"], kcalPerSet:9 },
+        { id:"triceps_pd", name:"绳索下压（三头）", icon:"🧵", sets:4, reps:12, cues:["肘夹紧身体两侧","不乱晃","顶峰挤压"], kcalPerSet:7 },
+      ]
+    },
+    tue: { label:"周二 · 拉（背、二头）", focus:["背","二头"],
+      cardio:{ label:"划船机 中等强度", minutes:10, met:7.0 },
+      exercises:[
+        { id:"lat_pd", name:"高位下拉", icon:"🪢", sets:4, reps:12, cues:["背阔肌发力","下拉至胸口","肩胛下沉"], kcalPerSet:9 },
+        { id:"seated_row", name:"坐姿划船", icon:"🚣", sets:4, reps:12, cues:["收肩胛","拉至腹部","胸口打开"], kcalPerSet:10 },
+        { id:"face_pull", name:"面拉", icon:"🎯", sets:4, reps:12, cues:["后肩、上背","肘与肩同高","控制回程"], kcalPerSet:7 },
+        { id:"db_curl", name:"哑铃弯举（二头）", icon:"💥", sets:4, reps:12, cues:["肘固定","避免摇晃","顶峰停顿"], kcalPerSet:6 },
+      ]
+    },
+    wed: { label:"周三 · 腿（+核心）", focus:["股四头","臀","腿后","小腿","核心"],
+      cardio:{ label:"椭圆机", minutes:12, met:6.5 },
+      exercises:[
+        { id:"bb_squat", name:"杠铃深蹲", icon:"🦵", sets:4, reps:12, cues:["背直","膝盖对齐脚尖","深度可控"], kcalPerSet:12 },
+        { id:"rdl", name:"罗马尼亚硬拉", icon:"🧲", sets:4, reps:12, cues:["髋主导","腿后发力","背部中立"], kcalPerSet:12 },
+        { id:"alt_squat", name:"哑铃高举深蹲 / 史密斯机深蹲", icon:"🏛️", sets:4, reps:12, cues:["代替腿推机","重心稳定","膝踝同向"], kcalPerSet:10 },
+        { id:"bulgarian", name:"保加利亚分腿蹲（每腿）", icon:"⚖️", sets:4, reps:12, cues:["前脚发力","保持平衡","躯干稳定"], kcalPerSet:10 },
+        { id:"leg_curl", name:"腿弯举（腘绳肌）", icon:"🧩", sets:4, reps:12, cues:["慢放","顶峰挤压","避免借力"], kcalPerSet:7 },
+        { id:"calf_raise", name:"小腿提踵", icon:"🦶", sets:4, reps:12, cues:["全幅度","顶峰停顿","脚踝稳定"], kcalPerSet:6 },
+        { id:"plank", name:"平板支撑", icon:"🧘", sets:3, reps:"30秒", cues:["收腹","臀不塌","颈部放松"], kcalPerSet:5 },
+      ]
+    },
+    thu: { label:"周四 · 推（变化版）", focus:["胸","肩","三头"],
+      cardio:{ label:"椭圆机 间歇（1′中速+30″冲×6）", minutes:9, met:7.5 },
+      exercises:[
+        { id:"db_ohp_s", name:"哑铃肩上推举（坐姿）", icon:"🪑", sets:4, reps:12, cues:["核心收紧","轨迹垂直","别耸肩"], kcalPerSet:9 },
+        { id:"db_lat", name:"哑铃侧平举", icon:"🪽", sets:4, reps:12, cues:["手肘略弯","小指略高","不借力甩"], kcalPerSet:6 },
+        { id:"cable_fly", name:"绳索夹胸飞鸟", icon:"🤝", sets:4, reps:12, cues:["拥抱姿势","胸肌挤压","慢回程"], kcalPerSet:7 },
+        { id:"bench_dip", name:"凳上反屈伸（三头）", icon:"🧱", sets:4, reps:12, cues:["背贴凳","肘向后","别耸肩"], kcalPerSet:8 },
+      ]
+    },
+    fri: { label:"周五 · 拉（变化版）", focus:["背","二头","后肩"],
+      cardio:{ label:"跑步机 坡度快走", minutes:15, met:7.0 },
+      exercises:[
+        { id:"bb_row", name:"俯身杠铃划船", icon:"🧱", sets:4, reps:12, cues:["背直","拉向腹部","别耸肩"], kcalPerSet:11 },
+        { id:"rev_pd", name:"反手窄握下拉", icon:"🪢", sets:4, reps:12, cues:["背阔肌下部","二头协同","下拉至胸口"], kcalPerSet:9 },
+        { id:"hammer", name:"哑铃锤式弯举", icon:"🔨", sets:4, reps:12, cues:["掌心相对","前臂+二头","肘固定"], kcalPerSet:6 },
+        { id:"t_fly", name:"T字飞鸟（俯身）", icon:"🦅", sets:4, reps:12, cues:["轻重量","后肩发力","顶峰停顿"], kcalPerSet:6 },
+      ]
+    }
+  };
+
+  const STRETCH = {
+    push: [
+      { id:"door_chest", name:"门框拉胸", icon:"🚪", secs:45, cues:["肩胛下沉","胸口打开","不耸肩"] },
+      { id:"front_delts", name:"肩前束拉伸", icon:"🧩", secs:40, cues:["手臂向后展","躯干保持正","轻拉不痛"] },
+      { id:"triceps_oh", name:"过头三头拉伸", icon:"🧵", secs:40, cues:["肘朝天","脊柱保持长","呼气放松"] },
+      { id:"pec_minor", name:"墙角胸小肌放松", icon:"🧱", secs:40, cues:["前肩放松","别顶腰","幅度渐进"] },
+    ],
+    pull: [
+      { id:"lat", name:"背阔肌侧伸展", icon:"🌙", secs:45, cues:["髋稳定","侧腰拉长","别耸肩"] },
+      { id:"upper_back", name:"上背/肩胛间放松", icon:"🧶", secs:40, cues:["抱肩圆背","呼气加深","颈部放松"] },
+      { id:"biceps", name:"二头墙面拉伸", icon:"🧤", secs:35, cues:["手掌贴墙","肩下沉","轻微牵拉"] },
+      { id:"rear_delt", name:"后肩横拉", icon:"🎯", secs:35, cues:["肩不耸","贴近胸","不硬拉"] },
+    ],
+    legs: [
+      { id:"hip", name:"髂腰肌伸展（弓步）", icon:"🏹", secs:45, cues:["骨盆微后倾","臀夹紧","别顶腰"] },
+      { id:"ham", name:"腿后腱伸展", icon:"🧲", secs:45, cues:["背直","髋折叠","膝微屈可"] },
+      { id:"quad", name:"股四头拉伸", icon:"🦵", secs:40, cues:["膝并拢","骨盆中立","不掰腰"] },
+      { id:"calf", name:"小腿腓肠肌拉伸", icon:"🦶", secs:40, cues:["后脚跟踩稳","脚尖正","身体前倾"] },
+    ]
+  };
+
+  // ---------- Helpers ----------
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const todayKey=()=>{const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,"0");const dd=String(d.getDate()).padStart(2,"0");return `${y}-${m}-${dd}`;}
+  const getJSON=(k,f)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch{return f}};
+  const setJSON=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+  const DAYS=["mon","tue","wed","thu","fri"];
+  let day="mon";
+  let weightKg=getJSON("gt.weightKg", 70);
+  let timers={}; // stretch timers
+  let focusMode=getJSON("gt.focusMode", true);
+  let expandedId=getJSON("gt.expandedId."+day, null);
+
+  const skey=(d)=>`gt.session.${todayKey()}.${d}`;
+  const emptySession=()=>({completed:{}, notes:{}, cardioDone:false, createdAt:Date.now()});
+  let session=getJSON(skey(day), emptySession());
+
+  // Rest timer state
+  let restDefault=getJSON("gt.restDefault", 75);
+  let rest = { running:false, left:restDefault, total:restDefault, exName:"", interval:null };
+
+  // ---------- DOM ----------
+  const tabs=document.getElementById("tabs");
+  const weight=document.getElementById("weight");
+  const reset=document.getElementById("reset");
+
+  const dayTitle=document.getElementById("dayTitle");
+  const focus=document.getElementById("focus");
+  const pText=document.getElementById("pText");
+  const pBar=document.getElementById("pBar");
+  const list=document.getElementById("list");
+  const cardioLabel=document.getElementById("cardioLabel");
+  const cardioBtn=document.getElementById("cardioBtn");
+
+  const sets=document.getElementById("sets");
+  const kcal=document.getElementById("kcal");
+  const mins=document.getElementById("mins");
+  const cmins=document.getElementById("cmins");
+  const doneText=document.getElementById("doneText");
+  const doneBar=document.getElementById("doneBar");
+
+  const overload=document.getElementById("overload");
+  const dietNote=document.getElementById("dietNote");
+  const diet=document.getElementById("diet");
+  const meal=document.getElementById("meal");
+  const stretch=document.getElementById("stretch");
+
+  const activeName=document.getElementById("activeName");
+  const toggleFocus=document.getElementById("toggleFocus");
+
+  // Modal (anim)
+  const mask=document.getElementById("mask");
+  const close=document.getElementById("close");
+  const mTitle=document.getElementById("mTitle");
+  const mBody=document.getElementById("mBody");
+
+  // Rest sheet
+  const sheetMask=document.getElementById("sheetMask");
+  const sheetClose=document.getElementById("sheetClose");
+  const restHint=document.getElementById("restHint");
+  const restTime=document.getElementById("restTime");
+  const restBar=document.getElementById("restBar");
+  const restToggle=document.getElementById("restToggle");
+  const restPlus15=document.getElementById("restPlus15");
+  const restMinus15=document.getElementById("restMinus15");
+  const restSkip=document.getElementById("restSkip");
+  const restPresets=document.getElementById("restPresets");
+
+  function persist(){ setJSON(skey(day), session); }
+  function persistExpanded(){ setJSON("gt.expandedId."+day, expandedId); }
+
+  function calcTotals(){
+    const plan=PLAN[day];
+    let totalSets=0, doneSets=0, kcalStrength=0;
+    plan.exercises.forEach(ex=>{
+      totalSets += ex.sets;
+      const d=clamp(session.completed[ex.id]||0,0,ex.sets);
+      doneSets += d;
+      kcalStrength += d*(ex.kcalPerSet||8);
+    });
+    const strengthMins=Math.max(1, doneSets*1.5);
+    const cardioMins=session.cardioDone ? plan.cardio.minutes : 0;
+    const kcalMetStrength=(5.5*weightKg*(strengthMins/60));
+    const kcalMetCardio=(plan.cardio.met*weightKg*(cardioMins/60));
+    const totalKcal=Math.round(kcalStrength*0.55 + kcalMetStrength*0.45 + kcalMetCardio);
+    const progress= totalSets ? Math.round(doneSets/totalSets*100) : 0;
+    const finishedAllStrength = doneSets===totalSets;
+    const finishedToday = finishedAllStrength && session.cardioDone;
+    return {totalSets, doneSets, strengthMins, cardioMins, totalKcal, progress, finishedAllStrength, finishedToday};
+  }
+
+  function getStretchPack(){
+    if(day==="wed") return STRETCH.legs;
+    if(day==="tue"||day==="fri") return STRETCH.pull;
+    return STRETCH.push;
+  }
+
+  function getDiet(t){
+    const type = (day==="wed") ? "legs" : (day==="tue"||day==="fri") ? "pull" : "push";
+    const protein=30;
+    const carbs = (type==="legs") ? 70 : (type==="pull") ? 55 : 50;
+    const fats=15;
+    const guidance=[
+      `训练后 1–2 小时：蛋白质 ≥ ${protein}g（瘦肉/奶/蛋/豆制品）`,
+      `今日碳水建议：约 ${carbs}g（腿日略高，推/拉中等）`,
+      `脂肪控制：约 ${fats}g（坚果/橄榄油优先，少油炸）`,
+      `水分：至少 500–800ml，出汗多可补一点电解质`,
+    ];
+    const quickMeal=[
+      "选项A：米饭/土豆 + 鸡胸/鱼 + 一大盘蔬菜",
+      "选项B：酸奶/牛奶 + 香蕉/燕麦 + 2个鸡蛋",
+      "选项C：全麦面包 + 金枪鱼/牛肉片 + 沙拉",
+    ];
+    const note = t.totalKcal>=450
+      ? "今天训练量偏高，别把碳水吃得太低（更影响恢复与睡眠）。"
+      : "今天训练量中等，保持规律进食即可，重点在蛋白质与睡眠。";
+    return {note, guidance, quickMeal};
+  }
+
+  function getOverloadSuggestions(){
+    const plan=PLAN[day];
+    let history=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k || !k.startsWith("gt.session.")) continue;
+      const v=getJSON(k,null);
+      if(!v || !v.notes) continue;
+      history.push({key:k, ...v});
+    }
+    history.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+    const out=[];
+    plan.exercises.forEach(ex=>{
+      const items=[];
+      for(const h of history){
+        const n=h.notes?.[ex.id];
+        const c=h.completed?.[ex.id];
+        if(!n && c==null) continue;
+        items.push({
+          completed: (typeof c==="number")?c:null,
+          rpe: (n && n.rpe!=="" && n.rpe!=null)?Number(n.rpe):null,
+          repsOk: (n && typeof n.repsOk==="boolean")?n.repsOk:null
+        });
+        if(items.length>=3) break;
+      }
+      const ok3 = items.length>=3
+        && items.every(it=>it.completed!=null && it.completed>=ex.sets)
+        && items.every(it=>it.rpe==null ? true : it.rpe<=7)
+        && items.every(it=>it.repsOk==null ? true : it.repsOk===true);
+
+      if(ok3){
+        out.push({ name: ex.name, inc: ex.name.includes("杠铃") ? 2.5 : 1.0, reason:"近 3 次稳定完成且 RPE≤7" });
+      }
+    });
+    return out;
+  }
+
+  // ---------- Focus logic ----------
+  function ensureExpanded(plan){
+    if(!expandedId){
+      // pick first not-finished
+      const next = plan.exercises.find(ex => (session.completed[ex.id]||0) < ex.sets) || plan.exercises[0];
+      expandedId = next?.id || plan.exercises[0]?.id || null;
+      persistExpanded();
+    }
+  }
+
+  function jumpToNext(plan, currentId){
+    const idx = plan.exercises.findIndex(ex=>ex.id===currentId);
+    if(idx<0) return;
+    for(let i=idx+1;i<plan.exercises.length;i++){
+      const ex=plan.exercises[i];
+      if((session.completed[ex.id]||0) < ex.sets){
+        expandedId = ex.id; persistExpanded(); return;
+      }
+    }
+    // if none left, keep current
+  }
+
+  // ---------- Modal (anim) ----------
+  function openModal(ex){
+    mTitle.textContent = `${ex.icon}  ${ex.name}`;
+    mBody.innerHTML = `<b>动作要点</b><br>${ex.cues.map(c=>`• ${c}`).join("<br>")}<br><br><span class="tiny">把这里替换为 GIF/Lottie/视频即可变成“指导动画”。</span>`;
+    mask.style.display="flex";
+  }
+  function closeModal(){ mask.style.display="none"; }
+  close.onclick = closeModal;
+  mask.addEventListener("mousedown", (e)=>{ if(e.target===mask) closeModal(); });
+
+  // ---------- Rest timer ----------
+  function fmtMMSS(sec){
+    sec = Math.max(0, Math.round(sec));
+    const m = String(Math.floor(sec/60)).padStart(2,"0");
+    const s = String(sec%60).padStart(2,"0");
+    return `${m}:${s}`;
+  }
+
+  function renderRestPresets(){
+    const presets=[60,75,90,120];
+    restPresets.innerHTML="";
+    presets.forEach(p=>{
+      const b=document.createElement("button");
+      b.textContent = `${p}s`;
+      b.className = (p===restDefault) ? "active" : "";
+      b.onclick=()=>{
+        restDefault=p;
+        setJSON("gt.restDefault", restDefault);
+        renderRestPresets();
+      };
+      restPresets.appendChild(b);
+    });
+  }
+
+  function openRest(exName){
+    rest.exName = exName || "";
+    rest.total = restDefault;
+    rest.left = restDefault;
+    rest.running = true;
+
+    restHint.textContent = rest.exName ? `刚完成：${rest.exName} · 建议专注呼吸、补水、准备下一组` : "休息一下";
+    restTime.textContent = fmtMMSS(rest.left);
+    restBar.style.width = "0%";
+    restToggle.textContent = "暂停";
+    sheetMask.style.display="flex";
+
+    if(rest.interval) clearInterval(rest.interval);
+    rest.interval = setInterval(()=>{
+      if(!rest.running) return;
+      rest.left -= 1;
+      const done = clamp(Math.round(((rest.total-rest.left)/rest.total)*100),0,100);
+      restTime.textContent = fmtMMSS(rest.left);
+      restBar.style.width = `${done}%`;
+      if(rest.left<=0){
+        rest.left=0;
+        rest.running=false;
+        restToggle.textContent="开始";
+        restBar.style.width="100%";
+        // 轻提示：标题闪一下
+        restHint.textContent = "✅ 休息结束，开始下一组！";
+        clearInterval(rest.interval);
+        rest.interval=null;
+      }
+    },1000);
+  }
+
+  function closeRest(){
+    sheetMask.style.display="none";
+    if(rest.interval){ clearInterval(rest.interval); rest.interval=null; }
+    rest.running=false;
+  }
+
+  sheetClose.onclick = closeRest;
+  sheetMask.addEventListener("mousedown", (e)=>{ if(e.target===sheetMask) closeRest(); });
+
+  restToggle.onclick=()=>{
+    rest.running = !rest.running;
+    restToggle.textContent = rest.running ? "暂停" : "开始";
+  };
+  restPlus15.onclick=()=>{
+    rest.left += 15; rest.total += 15;
+    restTime.textContent=fmtMMSS(rest.left);
+  };
+  restMinus15.onclick=()=>{
+    rest.left = Math.max(0, rest.left-15);
+    restTime.textContent=fmtMMSS(rest.left);
+  };
+  restSkip.onclick=()=>{
+    closeRest();
+  };
+
+  // ---------- Render ----------
+  function renderTabs(){
+    tabs.innerHTML="";
+    DAYS.forEach(k=>{
+      const b=document.createElement("button");
+      b.className="tab"+(day===k?" active":"");
+      b.textContent=PLAN[k].label.split(" · ")[0];
+      b.onclick=()=>switchDay(k);
+      tabs.appendChild(b);
+    });
+  }
+
+  function switchDay(k){
+    Object.values(timers).forEach(t=>clearInterval(t));
+    timers={};
+
+    day=k;
+    session=getJSON(skey(day), emptySession());
+    expandedId=getJSON("gt.expandedId."+day, null);
+    persist();
+    renderAll(true);
+  }
+
+  function renderHeader(plan, t){
+    dayTitle.textContent = plan.label;
+    focus.innerHTML = plan.focus.map(x=>`<span class="badge">${x}</span>`).join("");
+    pText.textContent = `${t.progress}%`;
+    pBar.style.width = `${t.progress}%`;
+    cardioLabel.textContent = `${plan.cardio.label} · ${plan.cardio.minutes} 分钟`;
+    cardioBtn.className = "tab" + (session.cardioDone ? " active" : "");
+    cardioBtn.textContent = session.cardioDone ? "已完成" : "标记完成";
+  }
+
+  function renderList(plan){
+    list.innerHTML="";
+    ensureExpanded(plan);
+
+    // label active name
+    const activeEx = plan.exercises.find(e=>e.id===expandedId) || plan.exercises[0];
+    activeName.textContent = activeEx?.name || "—";
+
+    plan.exercises.forEach(ex=>{
+      const done=clamp(session.completed[ex.id]||0, 0, ex.sets);
+      const n=session.notes?.[ex.id] || {load:"", rpe:"", repsOk:false};
+      const isExpanded = (!focusMode) ? true : (ex.id===expandedId);
+
+      const el=document.createElement("div");
+      el.className="exercise" + (isExpanded ? "" : " collapsed");
+      el.innerHTML = `
+        <div class="exTop">
+          <div class="exLeft" style="cursor:pointer" data-act="toggle">
+            <div class="icon" style="width:48px;height:48px;border-radius:16px;">${ex.icon}</div>
+            <div>
+              <div class="exName">
+                <span>${ex.name}</span>
+                <span class="badge">${done}/${ex.sets} 组</span>
+                ${done>=ex.sets ? `<span class="badge">✅ 完成</span>` : ``}
+              </div>
+              ${isExpanded ? `<div class="chips">${ex.cues.map(c=>`<span class="chip">${c}</span>`).join("")}</div>` : `<div class="tiny">点击展开 · 要点/记录/按钮</div>`}
+            </div>
+          </div>
+          <div class="group">
+            <button class="ghost" data-act="anim" style="padding:8px 10px;border-radius:999px;box-shadow:none;">动画</button>
+          </div>
+        </div>
+
+        ${isExpanded ? `
+        <div class="exBottom">
+          <div class="group">
+            <button class="ghost" data-act="minus">-1</button>
+            <div class="count">已做 <span style="color:#0b1220">${done}</span> / ${ex.sets} 组</div>
+            <button class="primary" data-act="plus">完成一组</button>
+          </div>
+
+          <div class="mini">
+            <div class="pill"><label>重量</label>
+              <input type="number" min="0" max="500" step="0.5" value="${n.load ?? ""}" data-field="load"/>
+            </div>
+            <div class="pill"><label>RPE</label>
+              <input type="number" min="1" max="10" step="1" value="${n.rpe ?? ""}" data-field="rpe"/>
+            </div>
+            <label class="check">
+              <input type="checkbox" ${n.repsOk ? "checked":""} data-field="repsOk"/>
+              次数达标
+            </label>
+          </div>
+        </div>` : ``}
+      `;
+
+      // toggle expand
+      el.querySelector('[data-act="toggle"]').onclick=()=>{
+        expandedId = ex.id;
+        persistExpanded();
+        renderAll(true);
+      };
+
+      // anim
+      el.querySelector('[data-act="anim"]').onclick=()=>openModal(ex);
+
+      if(isExpanded){
+        el.querySelector('[data-act="minus"]').onclick=()=>{
+          session.completed[ex.id]=clamp((session.completed[ex.id]||0)-1,0,ex.sets);
+          persist(); renderAll(false);
+        };
+        el.querySelector('[data-act="plus"]').onclick=()=>{
+          session.completed[ex.id]=clamp((session.completed[ex.id]||0)+1,0,ex.sets);
+          persist();
+
+          // auto rest timer after completing a set
+          openRest(ex.name);
+
+          // auto jump to next when finished this exercise
+          if(session.completed[ex.id] >= ex.sets){
+            jumpToNext(plan, ex.id);
+            persistExpanded();
+          }
+          renderAll(true);
+        };
+
+        el.querySelectorAll("[data-field]").forEach(inp=>{
+          const field=inp.getAttribute("data-field");
+          if(field==="repsOk"){
+            inp.onchange=()=>{ setNote(ex.id, field, inp.checked); };
+          }else{
+            inp.oninput=()=>{ setNote(ex.id, field, inp.value); };
+          }
+        });
+      }
+
+      list.appendChild(el);
+    });
+  }
+
+  function setNote(exId, field, value){
+    session.notes[exId]=session.notes[exId]||{load:"", rpe:"", repsOk:false};
+    session.notes[exId][field]=value;
+    persist();
+  }
+
+  function renderStats(t){
+    sets.textContent = `${t.doneSets}/${t.totalSets}`;
+    kcal.textContent = `${t.totalKcal} kcal`;
+    mins.textContent = `${Math.round(t.strengthMins)} 分`;
+    cmins.textContent = `${session.cardioDone ? t.cardioMins : 0} 分`;
+
+    doneText.textContent = t.finishedToday ? "✅ 今日完成" : (t.finishedAllStrength ? "差一个有氧" : "进行中");
+    const donePct = t.finishedToday ? 100 : (t.finishedAllStrength ? 92 : t.progress);
+    doneBar.style.width = `${donePct}%`;
+  }
+
+  function renderOverload(){
+    const sug=getOverloadSuggestions();
+    overload.innerHTML="";
+    if(!sug.length){
+      overload.innerHTML = `<div class="note">暂无加重建议。建议每个动作都记录「重量 + RPE + 次数达标」。</div>`;
+      return;
+    }
+    sug.forEach(s=>{
+      const div=document.createElement("div");
+      div.className="note";
+      div.innerHTML = `<b>${s.name}</b><br>建议下次加：<b>+${s.inc} kg</b><br><span class="tiny">原因：${s.reason}</span>`;
+      overload.appendChild(div);
+    });
+  }
+
+  function renderDiet(t){
+    const d=getDiet(t);
+    dietNote.textContent=d.note;
+    diet.innerHTML = d.guidance.map(x=>`<li>${x}</li>`).join("");
+    meal.innerHTML = d.quickMeal.map(x=>`<li>${x}</li>`).join("");
+  }
+
+  function renderStretch(){
+    stretch.innerHTML="";
+    const pack=getStretchPack();
+    pack.forEach(item=>{
+      const row=document.createElement("div");
+      row.className="exercise";
+      row.style.background="rgba(255,255,255,.78)";
+      row.innerHTML = `
+        <div class="exTop">
+          <div class="exLeft">
+            <div class="icon" style="background:rgba(248,250,252,.9)">${item.icon}</div>
+            <div>
+              <div class="exName">${item.name}</div>
+              <div class="chips">${item.cues.map(c=>`<span class="chip" style="background:rgba(248,250,252,.9)">${c}</span>`).join("")}</div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="count" id="t_${item.id}">${item.secs}s</div>
+            <button class="ghost tab" id="s_${item.id}">开始</button>
+            <button class="ghost" id="r_${item.id}">重置</button>
+          </div>
+        </div>
+        <div class="progress" style="margin-top:10px;"><div id="p_${item.id}" style="width:0%"></div></div>
+      `;
+
+      let left=item.secs;
+      let running=false;
+      const tEl=row.querySelector(`#t_${item.id}`);
+      const pEl=row.querySelector(`#p_${item.id}`);
+      const sBtn=row.querySelector(`#s_${item.id}`);
+      const rBtn=row.querySelector(`#r_${item.id}`);
+
+      function paint(){
+        tEl.textContent=`${left}s`;
+        const pct=clamp(Math.round(((item.secs-left)/item.secs)*100),0,100);
+        pEl.style.width=`${pct}%`;
+      }
+      paint();
+
+      sBtn.onclick=()=>{
+        running=!running;
+        sBtn.textContent=running?"暂停":"开始";
+        sBtn.className="ghost tab"+(running?" active":"");
+        if(running){
+          if(timers[item.id]) clearInterval(timers[item.id]);
+          timers[item.id]=setInterval(()=>{
+            if(left<=0){
+              left=0; running=false;
+              sBtn.textContent="开始";
+              sBtn.className="ghost tab";
+              clearInterval(timers[item.id]); timers[item.id]=null;
+              paint(); return;
+            }
+            left-=1; paint();
+          },1000);
+        }else{
+          if(timers[item.id]) clearInterval(timers[item.id]);
+          timers[item.id]=null;
+        }
+      };
+
+      rBtn.onclick=()=>{
+        if(timers[item.id]) clearInterval(timers[item.id]);
+        timers[item.id]=null;
+        running=false;
+        sBtn.textContent="开始";
+        sBtn.className="ghost tab";
+        left=item.secs;
+        paint();
+      };
+
+      stretch.appendChild(row);
+    });
+  }
+
+  function renderAll(full=true){
+    const plan=PLAN[day];
+    const t=calcTotals();
+
+    renderTabs();
+    renderHeader(plan, t);
+    if(full) renderList(plan);
+    renderStats(t);
+    renderOverload();
+    renderDiet(t);
+    renderStretch();
+
+    cardioBtn.onclick=()=>{
+      session.cardioDone=!session.cardioDone;
+      persist(); renderAll(false);
+    };
+  }
+
+  // ---------- Init ----------
+  weight.value=weightKg;
+  weight.oninput=()=>{
+    weightKg=clamp(Number(weight.value||0), 30, 200);
+    setJSON("gt.weightKg", weightKg);
+    renderAll(false);
+  };
+
+  reset.onclick=()=>{
+    session=emptySession();
+    persist();
+    renderAll(true);
+  };
+
+  toggleFocus.onclick=()=>{
+    focusMode = !focusMode;
+    setJSON("gt.focusMode", focusMode);
+    toggleFocus.textContent = focusMode ? "关闭专注" : "开启专注";
+    renderAll(true);
+  };
+  toggleFocus.textContent = focusMode ? "关闭专注" : "开启专注";
+
+  renderRestPresets();
+  renderAll(true);
+</script>
+</body>
+</html>
